@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>朝活Python勉強会 参考ガイド</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f8fafc;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .code-block {
+            position: relative;
+            border-radius: 0.75rem;
+            overflow: hidden;
+            margin: 1.5rem 0;
+        }
+
+        pre[class*="language-"] {
+            margin: 0 !important;
+            padding-top: 2.5rem !important;
+        }
+
+        .copy-button {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 0.25rem 0.75rem;
+            border-radius: 0.375rem;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            z-index: 10;
+        }
+
+        .copy-button:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .copy-button.success {
+            background: #10b981;
+            border-color: #10b981;
+        }
+
+        /* グラフ用のスタイル：0〜100点の範囲で正確にマッピング */
+        .plot-container {
+            aspect-ratio: 1 / 1;
+            max-width: 280px;
+            width: 100%;
+            margin: 0 auto;
+            border-left: 2px solid #64748b;
+            border-bottom: 2px solid #64748b;
+            position: relative;
+            background-color: #ffffff;
+        }
+        
+        /* 決定境界線：x + y = 140 (平均70点) 
+           (40,100) と (100,40) を結ぶ角度45度の直線
+        */
+        .decision-boundary {
+            position: absolute;
+            width: 84.85%; /* 60 * sqrt(2) */
+            height: 3px;
+            background-color: #f43f5e;
+            top: 0%; 
+            left: 40%;
+            transform: rotate(45deg);
+            transform-origin: top left;
+            z-index: 5;
+            box-shadow: 0 0 10px rgba(244, 63, 94, 0.6);
+        }
+
+        .plot-dot {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            border: 1px solid white;
+            z-index: 10;
+            transform: translate(-50%, 50%);
+        }
+
+        .dot-pass { background-color: #10b981; box-shadow: 0 0 6px rgba(16, 185, 129, 0.6); }
+        .dot-fail { background-color: #f43f5e; box-shadow: 0 0 6px rgba(244, 63, 94, 0.6); }
+
+        .formula-box {
+            background: #eef2ff;
+            border-radius: 0.75rem;
+            padding: 1.25rem;
+            text-align: center;
+            font-size: 1.1rem;
+            color: #312e81;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+            margin: 1rem 0;
+        }
+
+        .axis-label {
+            position: absolute;
+            font-size: 10px;
+            color: #64748b;
+            font-weight: bold;
+        }
+
+        /* 横スクロールバーを隠す設定 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <div class="max-w-5xl mx-auto px-4 py-8">
+        <header class="text-center mb-10">
+            <h1 class="text-3xl md:text-4xl font-bold text-slate-900 mb-2">朝活Python勉強会 参考ガイド</h1>
+            <p class="text-slate-500 font-medium">
+                機械学習・深層学習のためのプログラミングチャット
+            </p>
+        </header>
+
+        <nav class="mb-8 sticky top-0 bg-white/80 backdrop-blur-md z-20 border-b border-slate-200">
+            <div class="flex flex-wrap md:justify-center overflow-x-auto whitespace-nowrap md:whitespace-normal no-scrollbar">
+                <button onclick="showTab('section0')" class="tab-btn px-4 py-3 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-emerald-600 transition-all active-tab" id="btn-section0">0. パーセプトロンとは</button>
+                <button onclick="showTab('section1')" class="tab-btn px-4 py-3 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-emerald-600 transition-all" id="btn-section1">1. 変数・リスト</button>
+                <button onclick="showTab('section2')" class="tab-btn px-4 py-3 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-emerald-600 transition-all" id="btn-section2">2. print文</button>
+                <button onclick="showTab('section3')" class="tab-btn px-4 py-3 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-emerald-600 transition-all" id="btn-section3">3. 四則計算</button>
+                <button onclick="showTab('section4')" class="tab-btn px-4 py-3 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-emerald-600 transition-all" id="btn-section4">4. if文</button>
+                <button onclick="showTab('section5')" class="tab-btn px-4 py-3 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-emerald-600 transition-all" id="btn-section5">5. for文・応用</button>
+                <button onclick="showTab('section6')" class="tab-btn px-4 py-3 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-emerald-600 transition-all" id="btn-section6">6. 関数</button>
+                <button onclick="showTab('section7')" class="tab-btn px-4 py-3 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-emerald-600 transition-all" id="btn-section7">7. クラス</button>
+                <button onclick="showTab('section8')" class="tab-btn px-4 py-3 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-emerald-600 transition-all" id="btn-section8">8. AI実践</button>
+        </nav>
+
+        <div id="content-area">
+
+            <div id="section0" class="tab-content active bg-white p-6 md:p-10 rounded-3xl shadow-sm border border-slate-200">
+                <h2 class="text-2xl font-bold text-slate-900 mb-6 flex items-center gap-3">
+                    <span class="p-2 bg-indigo-500 text-white rounded-lg text-lg">00</span>
+                    パーセプトロンとは？
+                </h2>
+                <p class="text-slate-600 mb-6 font-medium leading-relaxed">
+                    パーセプトロンは、複数の入力データから「合格」か「不合格」かといった二値の判断を下す、AIの最も基本的なアルゴリズムです。<br>
+                    AIは大量のデータから<b>「正解と不正解をきれいに分ける決定境界線」</b>を自動で見つけ出し、データを分類（クラスタリング）できるようになります。
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-10">
+                    <div class="space-y-4 text-sm">
+                        <h3 class="font-bold text-indigo-700 underline underline-offset-4 decoration-indigo-200 text-base">判定境界の方程式： \( w_1x_1 + w_2x_2 + b = 0 \)</h3>
+                        <p class="text-slate-600 leading-relaxed">
+                            AIは入力データ（\(x_1\):算数, \(x_2\):国語）に重要度を示す<b>「重み(\(w\))」</b>を掛け、最後に<b>「バイアス(\(b\))」</b>を足して判断を下します。
+                        </p>
+                        <div class="formula-box">
+                            \( z = w_1x_1 + w_2x_2 + b \)
+                        </div>
+                        <ul class="text-xs text-slate-600 space-y-2 pl-2 mt-4 bg-slate-50 p-4 rounded-xl shadow-sm">
+                            <li>● \( z \geqq 0 \) ならば <span class="text-emerald-600 font-bold">合格 (1)</span></li>
+                            <li>● \( z < 0 \) ならば <span class="text-rose-600 font-bold">不合格 (0)</span></li>
+                        </ul>
+                        <p class="text-slate-500 text-[11px] leading-relaxed">
+                            境界線は \( w_1x_1 + w_2x_2 + b = 0 \) という直線になり、この直線がデータを二つの領域に分類（クラスタリング）します。今回の「平均70点（合計140点）」では、\( w_1=1, w_2=1, b=-140 \) が学習によって目指す理想の値となります。
+                        </p>
+                    </div>
+
+                    <div class="bg-slate-50 p-6 rounded-3xl border border-slate-200 flex flex-col items-center">
+                        <h3 class="font-bold text-slate-700 mb-4 text-xs text-center leading-tight">平均70点の境界線による分類<br><span class="text-[10px] font-normal">（横軸：算数 \(x_1\), 縦軸：国語 \(x_2\) / 0〜100点の範囲）</span></h3>
+                        <div class="w-full pl-6 pb-6">
+                            <div class="plot-container relative shadow-sm">
+                                <div class="absolute inset-0 bg-emerald-50" style="clip-path: polygon(40% 0%, 100% 0%, 100% 60%);"></div>
+                                <div class="absolute inset-0 bg-rose-50" style="clip-path: polygon(0% 0%, 40% 0%, 100% 60%, 100% 100%, 0% 100%);"></div>
+                                
+                                <div class="absolute w-full border-t border-dashed border-slate-300 z-0" style="bottom: 70%;"></div>
+                                <div class="absolute h-full border-l border-dashed border-slate-300 z-0" style="left: 70%;"></div>
+
+                                <div class="decision-boundary"></div>
+
+                                <div class="axis-label" style="bottom: -20px; left: -4px;">0</div>
+                                <div class="axis-label text-slate-700" style="bottom: -20px; left: 70%; transform: translateX(-50%);">70</div>
+                                <div class="axis-label" style="bottom: -20px; right: -8px;">100</div>
+                                <div class="axis-label" style="left: -20px; bottom: -6px;">0</div>
+                                <div class="axis-label text-slate-700" style="left: -24px; bottom: 70%; transform: translateY(50%);">70</div>
+                                <div class="axis-label" style="left: -26px; top: -6px;">100</div>
+
+                                <div class="plot-dot dot-fail" style="left: 60%; bottom: 60%;"></div> 
+                                <div class="plot-dot dot-fail" style="left: 70%; bottom: 60%;"></div> 
+                                <div class="plot-dot dot-fail" style="left: 60%; bottom: 70%;"></div> 
+                                <div class="plot-dot dot-fail" style="left: 40%; bottom: 80%;"></div> 
+                                <div class="plot-dot dot-fail" style="left: 80%; bottom: 40%;"></div> 
+                                <div class="plot-dot dot-fail" style="left: 50%; bottom: 50%;"></div> 
+                                <div class="plot-dot dot-fail" style="left: 20%; bottom: 30%;"></div> 
+                                <div class="plot-dot dot-fail" style="left: 90%; bottom: 40%;"></div> 
+                                <div class="plot-dot dot-fail" style="left: 40%; bottom: 90%;"></div> 
+                                
+                                <div class="plot-dot dot-pass" style="left: 70%; bottom: 70%;"></div> 
+                                <div class="plot-dot dot-pass" style="left: 80%; bottom: 80%;"></div> 
+                                <div class="plot-dot dot-pass" style="left: 60%; bottom: 90%;"></div> 
+                                <div class="plot-dot dot-pass" style="left: 95%; bottom: 50%;"></div> 
+                                <div class="plot-dot dot-pass" style="left: 50%; bottom: 95%;"></div> 
+                                <div class="plot-dot dot-pass" style="left: 90%; bottom: 80%;"></div> 
+                                <div class="plot-dot dot-pass" style="left: 100%; bottom: 100%;"></div> 
+                            </div>
+                        </div>
+                        <div class="mt-4 grid grid-cols-3 gap-2 text-[9px] w-full px-2 text-center font-bold">
+                            <span class="flex items-center gap-1 justify-center"><div class="w-2 h-2 bg-emerald-500 rounded-full"></div>合格圏</span>
+                            <span class="flex items-center gap-1 justify-center"><div class="w-2 h-2 bg-rose-500 rounded-full"></div>不合格圏</span>
+                            <span class="flex items-center gap-1 justify-center"><div class="w-3 h-0.5 bg-rose-500"></div>決定境界線</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-indigo-50 p-6 rounded-3xl border border-indigo-100 shadow-sm">
+                    <h3 class="font-bold text-indigo-800 mb-3 text-sm italic text-center md:text-left">🔗 参考リンク</h3>
+                    <div class="flex flex-col gap-3 font-bold text-center md:text-left">
+                        <a href="https://borataro-cpu.github.io/MNIST_NN_Study003/" target="_blank" class="text-indigo-600 text-sm hover:underline">一次関数と決定境界の式 解説と実験</a>
+                    </div>
+                </div>
+            </div>
+
+            <div id="section1" class="tab-content bg-white p-6 md:p-10 rounded-3xl shadow-sm border border-slate-200">
+                <h2 class="text-2xl font-bold text-slate-900 mb-6 flex items-center gap-3">
+                    <span class="p-2 bg-emerald-500 text-white rounded-lg text-lg">01</span>
+                    変数 (Variable) と リスト (List)
+                </h2>
+                <p class="text-slate-600 mb-6 font-medium leading-relaxed">
+                    <strong>「データに名前をつけて保管する箱」</strong>です。中身によって種類（型）が変わります。
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 text-sm">
+                    <div class="bg-slate-50 p-5 rounded-2xl border border-slate-100">
+                        <h3 class="font-bold mb-3 text-emerald-700">基本の書き方</h3>
+                        <ul class="space-y-2 text-slate-600">
+                            <li><span class="font-bold text-slate-800">代入:</span> <code>変数名 = 値</code> （「=」は右側を左側の箱に入れるという意味）</li>
+                            <li><span class="font-bold text-slate-800">文字列:</span> 必ず <code>" "</code> か <code>' '</code> で囲む</li>
+                            <li><span class="font-bold text-slate-800">リスト:</span> <code>[]</code> で囲み、中身を <code>,</code> で区切る</li>
+                        </ul>
+                    </div>
+                    <div class="bg-emerald-50 p-5 rounded-2xl border border-emerald-100">
+                        <h3 class="font-bold mb-3 text-emerald-800">🔗 もっと詳しく知る（参考リンク）</h3>
+                        <div class="flex flex-col gap-2 font-bold">
+                            <a href="https://borataro-cpu.github.io/LA-python_work001/" target="_blank" class="text-emerald-600 hover:underline">・変数とif文の基礎</a>
+                            <a href="https://borataro-cpu.github.io/LA-python_work005/" target="_blank" class="text-emerald-600 hover:underline">・リスト １次元リストと２次元リスト</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="code-block"><pre><code class="language-python"># --- 1. 数値の変数 ---
+tensu = 80           # 計算ができる「数字」の箱
+
+# --- 2. 文字列の変数 ---
+user_name = "Bora太郎さん" # テキストの箱
+message = "こんにちは"
+
+# 文字列の追加（今の文字に付け足して上書き）
+message = message + "、元気ですか？"
+user_name += "は元気です！"   # 「+=」を使うとさらに短く書けます
+
+# --- 3. リストの変数 ---
+# 仕切りのある長い箱のイメージ。複数のデータをまとめて管理！
+shopping_list = ["ノート", "ペン"] 
+
+# リストへ要素を追加（一番後ろに付け足す）
+# 命令を実行するときは必ず ( ) を使います！
+shopping_list.append("消しゴム")</code></pre></div>
+            </div>
+
+            <div id="section2" class="tab-content bg-white p-6 md:p-10 rounded-3xl shadow-sm border border-slate-200">
+                <h2 class="text-2xl font-bold text-slate-900 mb-6 flex items-center gap-3">
+                    <span class="p-2 bg-emerald-500 text-white rounded-lg text-lg">02</span>
+                    画面への表示 (print と f-string)
+                </h2>
+                <p class="text-slate-600 mb-6 font-medium leading-relaxed">
+                    <strong>「結果を画面に出力する命令」</strong>です。
+                </p>
+                <h3 class="font-bold text-slate-800 mb-2">基本の表示: print()</h3>
+                <div class="code-block"><pre><code class="language-python">print("こんにちは")   # 文字を表示
+
+tensu = 80
+print(tensu)         # 変数の中身を表示</code></pre></div>
+
+                <h3 class="font-bold text-slate-800 mt-8 mb-2">便利な表示法: f-string (エフ・ストリング)</h3>
+                <p class="text-slate-600 text-sm mb-4">
+                    文字列の <code>"</code> の前に <code>f</code> をつけると、文章の中に変数を埋め込んだり、数字を整えたりできます。
+                </p>
+                <ul class="list-disc list-inside text-sm text-slate-600 mb-4 space-y-1">
+                    <li><strong>変数を埋め込む:</strong> <code>{変数名}</code> と書いた場所に中身が入ります。</li>
+                    <li><strong>小数点のお掃除:</strong> <code>{変数名:.1f}</code> と書くと、小数第1位で四捨五入して表示します。</li>
+                </ul>
+                <div class="code-block"><pre><code class="language-python">name = "Bora太郎"
+score = 85.666
+
+print(f"{name}さんの点数は {score:.1f}点 です！")
+# 結果: Bora太郎さんの点数は 85.7点 です！</code></pre></div>
+            </div>
+
+            <div id="section3" class="tab-content bg-white p-6 md:p-10 rounded-3xl shadow-sm border border-slate-200">
+                <h2 class="text-2xl font-bold text-slate-900 mb-6 flex items-center gap-3">
+                    <span class="p-2 bg-emerald-500 text-white rounded-lg text-lg">03</span>
+                    四則計算 と 値の更新
+                </h2>
+                <p class="text-slate-600 mb-6 font-medium leading-relaxed">
+                    <strong>「計算記号」と、「今の自分を更新する」</strong>書き方です。
+                </p>
+                
+                <div class="overflow-x-auto mb-8">
+                    <table class="w-full text-left border-collapse bg-slate-50 rounded-xl overflow-hidden shadow-sm">
+                        <thead class="text-sm text-slate-500 bg-slate-100">
+                            <tr class="border-b border-slate-200">
+                                <th class="py-3 px-4 text-emerald-600 font-bold">記号</th>
+                                <th class="py-3 px-4">意味</th>
+                                <th class="py-3 px-4">例題</th>
+                                <th class="py-3 px-4">結果</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-sm text-slate-700">
+                            <tr class="border-b border-slate-200"><td class="py-3 px-4 font-mono font-bold">+</td><td class="py-3 px-4">足し算</td><td class="py-3 px-4"><code>10 + 5</code></td><td class="py-3 px-4">15</td></tr>
+                            <tr class="border-b border-slate-200"><td class="py-3 px-4 font-mono font-bold">-</td><td class="py-3 px-4">引き算</td><td class="py-3 px-4"><code>10 - 5</code></td><td class="py-3 px-4">5</td></tr>
+                            <tr class="border-b border-slate-200"><td class="py-3 px-4 font-mono font-bold">*</td><td class="py-3 px-4">掛け算</td><td class="py-3 px-4"><code>10 * 3</code></td><td class="py-3 px-4">30</td></tr>
+                            <tr class="border-b border-slate-200"><td class="py-3 px-4 font-mono font-bold">/</td><td class="py-3 px-4">割り算</td><td class="py-3 px-4"><code>10 / 4</code></td><td class="py-3 px-4">2.5</td></tr>
+                            <tr class="border-b border-slate-200"><td class="py-3 px-4 font-mono font-bold">//</td><td class="py-3 px-4">割り算の商</td><td class="py-3 px-4"><code>10 // 4</code></td><td class="py-3 px-4">2</td></tr>
+                            <tr class="border-b border-slate-200"><td class="py-3 px-4 font-mono font-bold">%</td><td class="py-3 px-4">割り算の余り</td><td class="py-3 px-4"><code>10 % 3</code></td><td class="py-3 px-4">1</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3 class="font-bold text-slate-800 mb-2">自分自身の値を更新する（カウントアップ）</h3>
+                <div class="code-block"><pre><code class="language-python">a = 10
+a = a + 1  # 今の10に1を足して、11をまたaに入れる
+a += 1     # 上と同じ意味（短縮版）</code></pre></div>
+            </div>
+
+            <div id="section4" class="tab-content bg-white p-6 md:p-10 rounded-3xl shadow-sm border border-slate-200">
+                <h2 class="text-2xl font-bold text-slate-900 mb-6 flex items-center gap-3">
+                    <span class="p-2 bg-emerald-500 text-white rounded-lg text-lg">04</span>
+                    比較演算子 と if文
+                </h2>
+                <p class="text-slate-600 mb-4 font-medium leading-relaxed">
+                    「もし〜なら」と条件によって処理を分ける仕組みです。
+                </p>
+                <ul class="list-disc list-inside text-sm text-slate-600 mb-6 space-y-2">
+                    <li><strong>比較記号:</strong> <code>==</code>（等しい）、<code>!=</code>（等しくない）、<code>&gt;=</code>（以上）など</li>
+                    <li><strong>ルール:</strong> 行末に <code>:</code>（コロン）が必要。中身は右にスペース4つ下げます。</li>
+                </ul>
+
+                <div class="code-block"><pre><code class="language-python">average = 75
+
+if average >= 70:
+    print(" 合格 ✨")
+elif average >= 50:
+    print(" 追試 ❌")  # elif は「それ以外で、もし〜なら」
+else:
+    print(" 不合格 💧")</code></pre></div>
+                <div class="bg-emerald-50 p-5 rounded-2xl border border-emerald-100 mt-6">
+                    <h3 class="font-bold mb-3 text-emerald-800 text-sm">🔗 もっと詳しく知る（参考リンク）</h3>
+                    <div class="flex flex-wrap gap-4 font-bold">
+                        <a href="https://borataro-cpu.github.io/LA-python_work001/" target="_blank" class="text-emerald-600 hover:underline">・変数とif文の基礎</a>
+                        <a href="https://borataro-cpu.github.io/LA-python_work002/" target="_blank" class="text-emerald-600 hover:underline">・条件分岐のif elif elseをマスターしよう</a>
+                    </div>
+                </div>
+            </div>
+
+            <div id="section5" class="tab-content bg-white p-6 md:p-10 rounded-3xl shadow-sm border border-slate-200">
+                <h2 class="text-2xl font-bold text-slate-900 mb-6 flex items-center gap-3">
+                    <span class="p-2 bg-emerald-500 text-white rounded-lg text-lg">05</span>
+                    for文 (Loop) と 2次元リスト
+                </h2>
+                
+                <h3 class="font-bold text-slate-800 mb-2">for文としての例</h3>
+                <div class="code-block"><pre><code class="language-python"># リストの中身を一つずつ取り出して繰り返す
+for name in ["Jun", "れの", "Bora太郎"]:
+    print(f"こんにちは、{name}さん")</code></pre></div>
+
+                <h3 class="font-bold text-slate-800 mt-4 mb-2">2次元リストの例</h3>
+                <div class="code-block"><pre><code class="language-python"># 2次元リストを1つずつ取り出す
+for scores in [[80, 70], [90, 85]]:
+    print(f"国語: {scores[0]}点")</code></pre></div>
+
+                <div class="bg-emerald-50 p-5 rounded-2xl border border-emerald-100 my-8 font-bold text-sm">
+                    <h3 class="font-bold mb-3 text-emerald-800">🔗 参考リンク</h3>
+                    <div class="flex flex-wrap gap-4">
+                        <a href="https://borataro-cpu.github.io/LA-python_work003/" target="_blank" class="text-emerald-600 hover:underline">・反復学習 (for文)</a>
+                        <a href="https://borataro-cpu.github.io/LA-python_work005/" target="_blank" class="text-emerald-600 hover:underline">・2次元リストの構造</a>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 p-6 md:p-8 rounded-3xl shadow-inner border border-slate-700 mt-8">
+                    <h3 class="text-white font-bold mb-2 flex items-center gap-2 text-lg"> 総復習：成績診断システム</h3>
+                    <p class="text-slate-300 text-sm mb-4">変数、四則計算、if文、for文、2次元リスト…これまでの知識をすべて組み合わせた総復習プログラムです。</p>
+                    <div class="code-block mt-0 max-h-[500px] overflow-y-auto">
+                        <pre><code class="language-python">import time  # 今回は、目で楽しむためにこちらのライブラリを使用します。
+
+# ==========================================
+# 【総復習】成績診断システム：平均点判定（平均70点以上で合格）
+# ==========================================
+
+
+# 1. 2次元リスト：[国語の点数, 算数の点数]のセットが並んだ表のようなデータ
+student_scores = [
+    [45, 35],  # Aさん
+    [25, 15],  # Bさん
+    [85, 92],  # Cさん（合格者として追加）
+    [35, 30],  # Dさん
+    [10, 20]  # Eさん
+]
+
+print("成績診断システムを起動します...")
+time.sleep(1)  # 1秒待つ（起動している雰囲気作り）
+print("-" * 55)  # 「-」を55個つなげて区切り線を表示
+
+# 2. For文：リストの塊を1つずつ「scores」という名前で取り出して繰り返す
+student_no = 1   # 生徒が何人目かを表示するための変数
+
+# ※For文から下のインデントで下げている部分は全て繰り返します
+for scores in student_scores:  # 2次元リストの要素からひとつづつリストをscoresに格納
+    # scoresに入ったリストの要素[国語の点数, 算数の点数]、インデックス(0, 1)を使って中身を取り出す
+    kokugo = scores[0]  #  0番目（左側）国語の点数を格納
+    sansu = scores[1]  # 1番目（右側）算数の点数を格納
+
+    # 3. 四則計算：平均点の算出（合計 ÷ 2）  右辺で計算された結果を左辺(average)に格納
+    average = (kokugo + sansu) / 2  # 「/」は割り算
+
+    # --- 演出：スキャン中のアニメーション ---
+    print(f"生徒 {student_no} のデータを解析中...")  # f-string 表示したい文章の間に変数を挿入できる
+    time.sleep(0.5)  # 演出の為0.5秒待つ命令
+
+    # 4. If文：平均 70点 以上の合格判定
+    if average >= 70:  # もし、平均（average）が70以上（True）であれば次の行を処理 70より下（False）ならelse以降を処理します。
+        # Trueの時の処理
+        result = " 合格 ✨"
+        comment = "平均70点超えです。素晴らしい！"
+        # elseの処理はしません。
+
+    else:
+        # Falseの時の処理
+        result = " 不合格 💧"
+        comment = "平均70点を目指してがんばりましょう。"
+
+    # 合計点ではなく平均点に合わせてグラフ（■）を作る
+    # 10点ごとに ■ 1個にする計算  //は割り算の商
+    graph = "■" * int(average // 10)  # 右辺で計算された結果をgraphに格納
+
+    # 結果表示（f-stringを使って表示を整える）
+    print(f"\r[生徒 {student_no}] 平均:{average:.1f}点 {result}")
+    print(f"   スコア推移: |{graph:<10}| (国:{kokugo} / 算:{sansu})")
+    print(f"   判定メッセージ: {comment}")
+    print("-" * 55)
+
+    student_no = student_no + 1  # 次の生徒番号を出力するために生徒番号に+1したものを新たな生徒番号に格納します
+    time.sleep(0.8)  # 演出の為のウェイト
+
+print("すべての診断が完了しました。")</code></pre>
+                    </div>
+                </div>
+            </div>
+
+            <div id="section6" class="tab-content bg-white p-6 md:p-10 rounded-3xl shadow-sm border border-slate-200">
+                <h2 class="text-2xl font-bold text-slate-900 mb-6 flex items-center gap-3">
+                    <span class="p-2 bg-emerald-500 text-white rounded-lg text-lg">06</span>
+                    関数 (Function) 
+                </h2>
+                <div class="code-block"><pre><code class="language-python">def calculate_score(name, kokugo, sansu):
+    # 変数や四則計算を関数の中で行う例
+    total = kokugo + sansu
+    average = total / 2
+    return f"✨ {name}さんの合計点は {total}点、平均は {average:.1f}点です！"
+
+result = calculate_score("Jun", 90, 80)
+print(result)
+
+result = calculate_score("れの", 85, 75)
+print(result)
+
+result = calculate_score("Bora太郎", 40, 50)
+print(result)</code></pre></div>
+            </div>
+
+            <div id="section7" class="tab-content bg-white p-6 md:p-10 rounded-3xl shadow-sm border border-slate-200">
+                <h2 class="text-2xl font-bold text-slate-900 mb-6 flex items-center gap-3">
+                    <span class="p-2 bg-emerald-500 text-white rounded-lg text-lg">07</span>
+                    クラス (Class) 
+                </h2>
+                <div class="code-block"><pre><code class="language-python">class AI_Student:
+    def __init__(self, name, score):
+        self.name = name
+        self.score = score
+
+    def announce_result(self):
+        status = "合格" if self.score >= 70 else "再試験"
+        print(f"【{self.name}】 判定結果は… {status} です！")
+
+# 2. 設計図から実体を作る
+student1 = AI_Student("Jun", 100)
+student1.announce_result()
+
+student2 = AI_Student("れの", 95)
+student2.announce_result()
+
+student3 = AI_Student("Bora太郎", 30)
+student3.announce_result()</code></pre></div>
+            </div>
+
+            <div id="section8" class="tab-content bg-white p-6 md:p-10 rounded-3xl shadow-sm border border-slate-200">
+                <h2 class="text-2xl font-bold text-slate-900 mb-6 flex items-center gap-3">
+                    <span class="p-2 bg-emerald-500 text-white rounded-lg text-lg">08</span>
+                    AIの実践道具（パーセプトロン解読用） 
+                </h2>
+                <p class="text-slate-600 mb-6 font-medium leading-relaxed">
+                    AIのコードを読み解くために必要な特殊な知識です。
+                </p>
+
+                <ul class="space-y-4 text-sm text-slate-600 mb-8">
+                    <li><strong class="text-indigo-700 font-bold text-base">len() と range():</strong><br>
+                        <code>len(リスト)</code>: リストに何人分のデータがあるか数える。<br>
+                        <code>range(100)</code>: 0から99までの数字を順番に発行する。
+                    </li>
+                    <li><strong class="text-indigo-700 font-bold text-base">** 2 (累乗):</strong><br>
+                        <code>error ** 2</code> は誤差の2乗。AIが「どれくらい間違えたか」を測る指標。
+                    </li>
+                    <li><strong class="text-indigo-700 font-bold text-base">正規化 (Normalization):</strong><br>
+                        点数（0〜100）をAIが計算しやすいように 100 で割り、0.0〜1.0 の範囲に縮小すること。
+                    </li>
+                    <li><strong class="text-indigo-700 font-bold text-base">AIの脳内計算式:</strong><br>
+                        AIは以下の計算結果 \( z \) が 0 以上なら合格、0 未満なら不合格と判定します。<br>
+                        <span class="block mt-2 font-mono bg-slate-50 p-2 rounded inline-block">\( z = (w_1 \times \text{国語}) + (w_2 \times \text{算数}) + b \)</span>
+                    </li>
+                </ul>
+                
+                <div class="bg-indigo-50 p-6 rounded-2xl border border-indigo-100 mb-8 shadow-sm">
+                    <h3 class="font-bold mb-3 text-indigo-800 text-sm italic">💡 理論と実践の連携</h3>
+                    <p class="text-sm text-slate-700 mb-4 leading-relaxed">
+                        AIがどのようにして境界線 \( w_1x_1 + w_2x_2 + b = 0 \) を導き出し、合格と不合格をクラスタリングするのか、0番タブの理論解説をチェックしましょう。
+                    </p>
+                    <button onclick="showTab('section0')" class="px-6 py-2 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 transition-all flex items-center gap-2 shadow-md mx-auto md:mx-0">
+                        0. パーセプトロンの理論解説へ戻る
+                    </button>
+                </div>
+
+                <div class="bg-indigo-900 p-6 md:p-8 rounded-3xl shadow-lg border border-indigo-700 text-sm text-white text-center md:text-left">
+                    <h3 class="font-bold mb-4 flex items-center justify-center md:justify-start gap-2"> ゼロから作るパーセプトロン（実践コード）</h3>
+                    <div class="code-block mt-0 max-h-[600px] overflow-y-auto text-left">
+                        <pre><code class="language-python">"""
+パーセプトロンの学習シミュレーション（ライブラリ不使用版）
+
+【AIの判定基準について】
+z = (w1 × 国語) + (w2 × 算数) + b
+AIは、この z の値が「0以上なら合格(1)」「0未満なら不合格(0)」というルールだけで動いています。
+
+人間の理想： 0.5 × 国語 + 0.5 × 算数 - 69 &gt;= 0
+AIの回答例： 0.0425 × 国語 + 0.0300 × 算数 - 0.0500 &gt;= 0
+※AIは「とりあえず手元のデータを区切れたらヨシ！」とサボるため、人間が考える美しい数値にならないことがあります。
+"""
+
+class PurePerceptron:
+    """
+    ライブラリを使わずにゼロから構築したパーセプトロンのクラスです。
+    """
+
+    def __init__(self, learning_rate=0.05, epochs=100, init_bias=0.0):
+        """
+        モデルの初期設定を行います。
+
+        :param learning_rate: 学習率（重みを一度にどれくらい更新するか）
+        :param epochs: エポック数（全データを何周して学習するか）
+        :param init_bias: バイアスの初期値
+        """
+        self.lr = learning_rate     # 学習率
+        self.epochs = epochs        # epoch数
+        self.init_bias = init_bias  # Biasの初期設定
+        self.weights = []           # 重み weight
+        self.bias = 0.0             # Bias
+        self.errors_log = []        # エポックごとの間違えた数を記録するリスト
+        self.loss_log = []          # エポックごとの損失(Loss)を記録するリスト
+
+    def fit(self, X, y):
+        """
+        モデルにデータを学習させるメソッドです。
+
+        :param X: 大文字の X。複数人分のデータや複数の科目（国語、算数）が合わさった「行列（表）」です。
+        :param y: 小文字の y。一人につき一つの結果（1か0）が1列に並んだ「ベクトル（リスト）」です。
+        """
+        # 頭文字にn_をつけるのはNumber of ○○で○○の数という意味
+        n_samples = len(X)      # サンプルの数
+        n_features = len(X[0])  # 特徴量の数(ここでは国語と算数で2つ)
+
+        # 重みは 0.0 で初期化
+        self.weights = [0.0] * n_features
+
+        # バイアス(b)を初期値に設定
+        self.bias = self.init_bias
+
+        for epoch in range(self.epochs):
+            errors = 0
+            total_loss = 0.0  # エポックの合計損失
+
+            for idx in range(n_samples):
+                x_i = X[idx]
+
+                # 1. 線形和(z)の計算：「最終的な判定を下す前の、AIの内部の総合スコア」
+                # zの意味：AIは X を受け取って Y を出しますが、その「中間」で計算される一時的な値が存在します。
+                # そこで、「X と Y に関連する、もう一つの重要な変数」ということで、アルファベットの最後の方にある
+                # z が伝統的に使われます。
+                linear_output = 0.0
+                for i in range(n_features):
+                    # 複合代入演算子：linear_output += x_i[i] * self.weights[i]
+                    linear_output = linear_output + x_i[i] * self.weights[i]
+
+                # 複合代入演算子：linear_output += self.bias
+                linear_output = linear_output + self.bias
+
+                # 2. 予測と誤差の計算（ステップ関数）
+                # 内包表記：y_predicted = 1 if linear_output &gt;= 0 else 0
+                if linear_output &gt;= 0:
+                    y_predicted = 1
+                else:
+                    y_predicted = 0
+
+                error = y[idx] - y_predicted
+
+                # 損失（二乗誤差: Squared Error）を計算して加算
+                # 複合代入演算子：total_loss += error ** 2
+                total_loss = total_loss + (error ** 2)
+
+                # 3. 間違えた場合のみ重みを更新
+                if error != 0:
+                    update = self.lr * error
+
+                    for i in range(n_features):
+                        # 複合代入演算子：self.weights[i] += update * x_i[i]
+                        self.weights[i] = self.weights[i] + (update * x_i[i])  # (update * x_i[i])のカッコは不要
+
+                    # 複合代入演算子：self.bias += update
+                    #              errors += 1
+                    self.bias = self.bias + update
+                    errors = errors + 1
+
+            self.errors_log.append(errors)
+
+            # 平均二乗誤差（MSE: Mean Squared Error）を計算
+            mse_loss = total_loss / n_samples
+            self.loss_log.append(mse_loss)
+
+            # 誤分類数と一緒に「損失（Loss）」も出力
+            print(f"エポック {epoch + 1:2d}: 誤分類数 = {errors:2d}, 損失(MSE) = {mse_loss:.4f}")
+
+            # エラーが0なら無駄な学習を省く（早期終了）
+            if errors == 0:
+                print(f"-&gt; 学習しました！ {epoch + 1}エポック目で早期終了します。\n")  # \nは改行
+                break
+
+    def predict(self, X):
+        """
+        学習した重みを使って、新しいデータの合否を予測するメソッドです。
+
+        :param X: テストしたい未知のデータ（行列）
+        :return: 予測結果（1か0）のリスト
+        """
+        results = []
+        for x_i in X:
+            linear_output = 0.0
+
+            for i in range(len(x_i)):
+                # 内包表記：linear_output += x_i[i] * self.weights[i]
+                linear_output = linear_output + x_i[i] * self.weights[i]
+
+            # 内包表記：linear_output += self.bias
+            linear_output = linear_output + self.bias
+
+            # 内包表記：results.append(1 if linear_output &gt;= 0 else 0)
+            if linear_output &gt;= 0:
+                results.append(1)
+            else:
+                results.append(0)
+
+        return results
+
+# ==========================================
+# メイン処理（データの準備と学習の実行）
+# ==========================================
+
+# --- 1. データの準備 ---
+# 説明変数 X_train：[国語, 算数] の点数 ／ 目的変数 y_train：合格=1, 不合格=0
+# TODO 境界付近の不合格データを追加 → [69,70], [70,69], [40,99]
+
+# 説明変数 X_train：[国語, 算数] の点数　2次元配列（リスト）
+X_train = [
+    [90, 80], [70, 75], [60, 60], [50, 40],
+    [80, 80], [30, 50], [100, 100], [20, 30],
+    [70, 70], [65, 65], [95, 20], [40, 95]
+]
+
+# 正解ラベル（目的変数）の作成 y_train：合格=1, 不合格=0 (合計140点以上を合格とする)
+# 内包表記：y_train = [1 if (s[0] + s[1]) &gt;= 140 else 0 for s in X_train]
+y_train = []
+for s in X_train:
+    if (s[0] + s[1]) &gt;= 140:
+        y_train.append(1)
+    else:
+        y_train.append(0)
+
+# 前処理：正規化（データを100で割り、0.0〜1.0の範囲に変換）
+# 正規化のメリット：
+# 1. 学習率の調整が楽になる → 大きな値のままだと極小の学習率が必要になり調整が困難
+# 2. 学習が速くなる → 値が大きいと最適な境界線を見つけるのに大量のエポックが必要
+# 3. 異なるデータの統一が容易 → 例：5段階評価などスケールの違うデータが追加されても、全て0.0〜1.0に揃えれば公平に学習できる
+
+# 内包表記：X_train_scaled = [[s[0] / 100, s[1] / 100] for s in X_train]
+X_train_scaled = []
+for s in X_train:
+    X_train_scaled.append([s[0] / 100, s[1] / 100])
+
+# --- 2. 学習の実行 ---
+# 初期パラメータで、わざと遠回りするように設定しています(init_biasが0だと3エポックで終わってしまいます。)
+# init_bias=-1.0 とすることで、AIに最初は「全員不合格」という厳しい偏見を持たせます
+model = PurePerceptron(learning_rate=0.05, epochs=100, init_bias=-1.0)
+
+print("--- 学習開始 ---")
+model.fit(X_train_scaled, y_train)
+
+print("--- 学習後のAIのパラメータ ---")
+print(f"国語の重み (w1) : {model.weights[0]:.4f}")
+print(f"算数の重み (w2) : {model.weights[1]:.4f}")
+print(f"バイアス   (b)  : {model.bias:.4f}\n")
+
+# --- 3. テストと結果の出力 ---
+# 未知のデータでテスト
+test_data = [[85, 60], [60, 60], [70, 70], [40, 99]]
+
+# テストデータも同じように100で割って正規化します
+# 内包表記：test_data_scaled = [[s[0] / 100, s[1] / 100] for s in test_data]
+test_data_scaled = []
+for s in test_data:
+    value1 = s[0] / 100
+    value2 = s[1] / 100
+    scaled_pair = [value1, value2]
+    test_data_scaled.append(scaled_pair)
+
+# AIに予測させる：「予測した結果」をまとめたリスト
+predictions = model.predict(test_data_scaled)
+
+print("\n--- 判定結果 ---")
+
+# zipを使うと同時に複数の要素を取り出せます。
+# for original_score, result in zip(test_data, predictions):
+#     status = "合格" if result == 1 else "不合格"
+#     average = (original_score[0] + original_score[1]) / 2
+#     print(f"国語:{original_score[0]}点, 算数:{original_score[1]}点 (平均:{average}) -&gt; {status}")
+
+# zipを使わない方法で判定結果を出力
+limit = min(len(test_data), len(predictions))
+
+for i in range(limit):
+    original_score = test_data[i]        # 例: [国語, 算数]
+    result = predictions[i]              # 例: 0 or 1
+
+    if result == 1:
+        status = "合格"
+    else:
+        status = "不合格"
+
+    average = (original_score[0] + original_score[1]) / 2
+    print(f"国語:{original_score[0]}点, 算数:{original_score[1]}点 (平均:{average}) -&gt; {status}")</code></pre>
+                    </div>
+                </div>
+            </div>
+
+            <section id="checklist" class="mt-12 bg-amber-50 p-6 md:p-8 rounded-3xl border border-amber-200 shadow-sm">
+                <h3 class="text-xl font-bold text-amber-900 mb-6 flex items-center gap-2">
+                    <span>💡</span> 困った時のチェックリスト
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm text-amber-800 font-medium leading-relaxed">
+                    <div class="flex items-start gap-3 bg-white/50 p-3 rounded-xl border border-amber-100 text-left">
+                        <span class="text-amber-500 font-bold mt-0.5 text-lg">□</span>
+                        <p><strong>全角のワナ:</strong><br>スペース、コロン(:)、カッコ、引用符(")が全角になっていませんか？</p>
+                    </div>
+                    <div class="flex items-start gap-3 bg-white/50 p-3 rounded-xl border border-amber-100 text-left">
+                        <span class="text-amber-500 font-bold mt-0.5 text-lg">□</span>
+                        <p><strong>コロン忘れ:</strong><br><code>if</code>, <code>for</code>, <code>def</code>, <code>class</code> の行末に <code>:</code> はありますか？</p>
+                    </div>
+                    <div class="flex items-start gap-3 bg-white/50 p-3 rounded-xl border border-amber-100 text-left">
+                        <span class="text-amber-500 font-bold mt-0.5 text-lg">□</span>
+                        <p><strong>インデント:</strong><br>下の行はしっかり「半角スペース4つ分」下がっていますか？</p>
+                    </div>
+                    <div class="flex items-start gap-3 bg-white/50 p-3 rounded-xl border border-amber-100 text-left">
+                        <span class="text-amber-500 font-bold mt-0.5 text-lg">□</span>
+                        <p><strong>self忘れ:</strong><br>クラスの中の関数で、最初の引数に <code>self</code> と書いていますか？</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <footer class="mt-20 pt-8 border-t border-slate-200 text-center text-slate-400 text-sm italic font-medium">
+            機械学習・深層学習のためのプログラミングチャット
+        </footer>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <script>
+        function showTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('border-emerald-600', 'text-emerald-600', 'bg-emerald-50');
+                btn.classList.add('border-transparent', 'text-slate-500');
+            });
+            document.getElementById(tabId).classList.add('active');
+            const activeBtn = document.getElementById('btn-' + tabId);
+            if(activeBtn) {
+                activeBtn.classList.remove('border-transparent', 'text-slate-500');
+                activeBtn.classList.add('border-emerald-600', 'text-emerald-600', 'bg-emerald-50');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.code-block').forEach(block => {
+                const button = document.createElement('button');
+                button.className = 'copy-button';
+                button.innerText = 'コピー';
+                block.appendChild(button);
+                button.addEventListener('click', () => {
+                    const code = block.querySelector('code').innerText;
+                    const textarea = document.createElement('textarea');
+                    textarea.value = code; textarea.style.position = 'fixed'; textarea.style.opacity = '0';
+                    document.body.appendChild(textarea); textarea.select();
+                    try {
+                        document.execCommand('copy');
+                        button.innerText = '完了！'; button.classList.add('success');
+                        setTimeout(() => { button.innerText = 'コピー'; button.classList.remove('success'); }, 2000);
+                    } catch (err) {}
+                    document.body.removeChild(textarea);
+                });
+            });
+            showTab('section0');
+        });
+    </script>
+</body>
+</html>
